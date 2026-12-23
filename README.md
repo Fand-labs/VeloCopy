@@ -5,6 +5,10 @@
 [![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-23252a)](#)
 [![.NET](https://img.shields.io/badge/.NET-10-23252a)](https://dotnet.microsoft.com)
 
+<p align="center">
+  <img src="docs/assets/social-preview.png" alt="VeloCopy" width="800">
+</p>
+
 Utilitário de **copiar e mover** arquivos para Windows: rápido, direto e minimalista.
 
 - **Copiar e mover** como ações de primeira classe
