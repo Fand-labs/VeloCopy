@@ -34,6 +34,8 @@ public sealed class MainForm : Form
     private DateTime _startedAt;
     private int _shownItems;
     private bool _autoScroll = true;
+    private readonly Dictionary<string, ListViewItem> _activeRows = new(StringComparer.OrdinalIgnoreCase);
+    private double _etaEma = -1;
 
     private sealed class Job
     {
@@ -492,6 +494,8 @@ public sealed class MainForm : Form
         _engine = new CopyEngine();
         _cts = new CancellationTokenSource();
         _list.Items.Clear();
+        _activeRows.Clear();
+        _etaEma = -1;
         _shownItems = 0;
         _mbps = 0;
         _lastBytes = 0;
@@ -594,9 +598,25 @@ public sealed class MainForm : Form
 
     private void CancelRun()
     {
-        _cts?.Cancel();
+        if (_cts is null || _run is null) return;
+        var r = MessageBox.Show(this,
+            "Como parar?\n\n" +
+            "SIM → terminar o arquivo atual e parar (recomendado)\n" +
+            "NÃO → parar agora (o arquivo em andamento é descartado)\n" +
+            "CANCELAR → continuar copiando",
+            "Cancelar transferência", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+        if (r == DialogResult.Cancel) return;
         _btnCancel.Enabled = false;
-        _btnCancel.Text = "Cancelando…";
+        if (r == DialogResult.Yes)
+        {
+            _engine?.RequestStop();
+            _btnCancel.Text = "Parando após o atual…";
+        }
+        else
+        {
+            _cts.Cancel();
+            _btnCancel.Text = "Cancelando…";
+        }
     }
 
     private void OnRunFinished(Task<CopyResult> t)
@@ -616,6 +636,7 @@ public sealed class MainForm : Form
             var secs = r.Elapsed.TotalSeconds;
             var avg = secs > 0 ? r.Bytes / 1048576.0 / secs : 0;
             if (r.Canceled) msg = $"Cancelado · {Fmt.Size(r.Bytes)} em {Fmt.Time(r.Elapsed)}";
+            else if (r.Stopped) msg = $"Parado após o arquivo atual · {Fmt.Size(r.Bytes)} em {Fmt.Time(r.Elapsed)}";
             else msg = $"Concluído em {Fmt.Time(r.Elapsed)} · {Fmt.Size(r.Bytes)} · média {avg:0.0} MB/s · {r.Files + r.Renamed} itens";
             if (r.Skipped > 0) msg += $" · {r.Skipped} pulado(s)";
             if (r.Errors > 0)
@@ -623,7 +644,7 @@ public sealed class MainForm : Form
                 err = true;
                 msg += $" · {r.Errors} erro(s)";
             }
-            if (!err && !r.Canceled) _bar.Value = 1;
+            if (!err && !r.Canceled && !r.Stopped) _bar.Value = 1;
         }
         _bar.Indeterminate = false;
         _lblStatus.Text = msg;
@@ -641,8 +662,23 @@ public sealed class MainForm : Form
         _cts?.Dispose();
         _cts = null;
 
+        if (t.IsCompletedSuccessfully && t.Result.Canceled && t.Result.CreatedFiles.Count > 0)
+        {
+            var r = t.Result;
+            var del = MessageBox.Show(this,
+                "A transferência foi interrompida no meio de um arquivo.\n\n" +
+                $"Apagar o que já foi copiado nesta rodada ({r.CreatedFiles.Count} arquivo(s))?\n\n" +
+                "NÃO = mantém o que já foi copiado; rode de novo com \"Sobrescrever\" desmarcado para retomar de onde parou.",
+                "Transferência cancelada", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+            if (del == DialogResult.Yes)
+            {
+                CopyEngine.DeleteCreated(r.CreatedFiles, r.CreatedDirs);
+                _lblErrors.Text = "parcial apagado";
+            }
+        }
+
         var finished = _current;
-        bool stopQueue = t.IsFaulted || (t.IsCompletedSuccessfully && t.Result.Canceled);
+        bool stopQueue = t.IsFaulted || (t.IsCompletedSuccessfully && (t.Result.Canceled || t.Result.Stopped));
         if (finished is not null && finished.FromQueue && _queue.Count > 0 && ReferenceEquals(_queue[0], finished))
         {
             _queue.RemoveAt(0);
@@ -685,8 +721,16 @@ public sealed class MainForm : Form
         _bar.Indeterminate = disc == 0;
         if (disc > 0) _bar.Value = (double)b / disc;
 
+        string eta = "";
+        if (_mbps > 0.5 && disc > b)
+        {
+            double secs = (disc - b) / 1048576.0 / _mbps;
+            _etaEma = _etaEma < 0 ? secs : _etaEma * 0.8 + secs * 0.2;
+            eta = $" · restam ~{Fmt.Time(TimeSpan.FromSeconds(Math.Max(1, _etaEma)))}";
+        }
+
         var elapsed = DateTime.UtcNow - _startedAt;
-        _lblStatus.Text = $"{_mbps:0.0} MB/s · {Fmt.Size(b)} de {Fmt.Size(disc)} · " +
+        _lblStatus.Text = $"{_mbps:0.0} MB/s · {Fmt.Size(b)} de {Fmt.Size(disc)}{eta} · " +
                           $"{engine.FilesDone + engine.Renamed} itens · {engine.DirsDone} pastas · {Fmt.Time(elapsed)}";
 
         var act = engine.ActiveSnapshot();
@@ -699,6 +743,35 @@ public sealed class MainForm : Form
         _tray.Text = trayText.Length > 63 ? trayText[..63] : trayText;
 
         DrainDoneItems();
+        SyncActiveRows(act);
+    }
+
+    private void SyncActiveRows(ActiveFile[] act)
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in act)
+        {
+            seen.Add(a.Path);
+            if (!_activeRows.TryGetValue(a.Path, out var it))
+            {
+                it = new ListViewItem(Fmt.DisplayPath(a.Path)) { ForeColor = Theme.Accent };
+                it.SubItems.Add(Fmt.Size(a.Size));
+                it.SubItems.Add(a.Size > 0 ? "0%" : "…");
+                it.SubItems.Add("copiando");
+                _list.Items.Insert(0, it);
+                _activeRows[a.Path] = it;
+            }
+            else
+            {
+                it.SubItems[1].Text = Fmt.Size(a.Size);
+                it.SubItems[2].Text = a.Size > 0 ? $"{a.Done * 100 / a.Size:0}%" : "…";
+            }
+        }
+        foreach (var kv in _activeRows.Where(kv => !seen.Contains(kv.Key)).ToArray())
+        {
+            _activeRows.Remove(kv.Key);
+            kv.Value.Remove();
+        }
     }
 
     private void DrainDoneItems()

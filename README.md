@@ -7,6 +7,9 @@ Utilitário de **copiar e mover** arquivos para Windows: rápido, direto e minim
 - **GUI enxuta** que mostra o que está acontecendo em tempo real (arquivos concluídos, arquivo atual com %, velocidade)
 - **Fila de transferências** (pode enfileirar cópias/movimentos)
 - **Sem pré-análise**: começa a copiar imediatamente, o progresso cresce conforme descobre
+- **Tempo restante inferido aos poucos** (sem varrer tudo antes) e lista ao vivo: arquivos em andamento com % + concluídos
+- **Cancelar com opções**: terminar o arquivo atual e parar, parar agora, ou apagar o parcial
+- **Retomada**: rodar de novo com "Sobrescrever" desmarcado pula o que já foi copiado
 - **Otimizado para SSD → HDD**: I/O sem cache do sistema, leitura/escrita em paralelo, buffers grandes
 - **Mover no mesmo disco = rename instantâneo**
 - **Verificação opcional por xxHash64** depois da cópia

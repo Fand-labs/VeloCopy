@@ -10,6 +10,7 @@ internal static class CliRunner
         var sources = new List<string>();
         bool move = false, verify = false, overwrite = true;
         string? dest = null, logPath = null;
+        int stopAfterMs = 0;
 
         foreach (var a in args)
         {
@@ -22,6 +23,7 @@ internal static class CliRunner
                 default:
                     if (a.StartsWith("--to=")) dest = a["--to=".Length..];
                     else if (a.StartsWith("--log=")) logPath = a["--log=".Length..];
+                    else if (a.StartsWith("--stop-after-ms=")) int.TryParse(a["--stop-after-ms=".Length..], out stopAfterMs);
                     else if (!a.StartsWith("--")) sources.Add(a);
                     break;
             }
@@ -49,6 +51,9 @@ internal static class CliRunner
             Overwrite = overwrite,
         }, CancellationToken.None);
 
+        if (stopAfterMs > 0)
+            _ = Task.Delay(stopAfterMs).ContinueWith(_ => engine.RequestStop());
+
         while (!run.IsCompleted)
         {
             Drain(engine, Out);
@@ -71,7 +76,8 @@ internal static class CliRunner
         double avg = result.Elapsed.TotalSeconds > 0 ? result.Bytes / 1048576.0 / result.Elapsed.TotalSeconds : 0;
         Out($"RESULTADO: {result.Files} arquivos, {result.Dirs} pastas, {Fmt.Size(result.Bytes)}, " +
             $"{result.Renamed} renomeados, {result.Skipped} pulados, {result.Errors} erros, " +
-            $"{result.Elapsed.TotalSeconds:0.0}s ({avg:0.0} MB/s){(result.Canceled ? ", CANCELADO" : "")}");
+            $"{result.Elapsed.TotalSeconds:0.0}s ({avg:0.0} MB/s)" +
+            (result.Canceled ? ", CANCELADO" : result.Stopped ? ", PARADO" : ""));
         if (logPath is not null) File.WriteAllText(logPath, sb.ToString());
         return result.Errors > 0 ? 1 : 0;
     }

@@ -55,6 +55,13 @@ $code = Run-Cli @('--cli', '--no-overwrite', "--to=$dst", $src)
 if ($code -ne 0) { throw "Skip falhou (exit $code)" }
 Write-Host "OK: no-overwrite" -ForegroundColor Green
 
+# 2b) parada suave (terminar arquivo atual e parar)
+$dstStop = "$t\dst_stop"
+$code = Run-Cli @('--cli', '--stop-after-ms=200', "--to=$dstStop", $src)
+if ($code -ne 0) { throw "Parada suave falhou (exit $code)" }
+if (-not (Test-Path $src)) { throw "Parada suave: origem sumiu!" }
+Write-Host "OK: parada suave (origem intacta, destino parcial)" -ForegroundColor Green
+
 # 3) mover no mesmo volume
 $src2 = "$t\src2"; $dst2 = "$t\dst2"
 New-Tree $src2

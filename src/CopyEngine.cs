@@ -46,6 +46,9 @@ public sealed class CopyResult
     public long Renamed;
     public TimeSpan Elapsed;
     public bool Canceled;
+    public bool Stopped;
+    public List<string> CreatedFiles = new();
+    public List<string> CreatedDirs = new();
 }
 
 /// <summary>
@@ -58,9 +61,20 @@ public sealed class CopyEngine
     private const long UnbufferedThreshold = 4L * 1024 * 1024;
 
     private long _bytesDone, _bytesDiscovered, _filesDone, _dirsDone, _errors, _skipped, _renamed;
+    private volatile bool _stopRequested;
+    private CancellationTokenSource? _stopCts;
+    private readonly ConcurrentBag<string> _createdFiles = new();
+    private readonly ConcurrentBag<string> _createdDirs = new();
     private readonly ConcurrentDictionary<string, ActiveFile> _active = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentQueue<FileDoneEvent> _events = new();
     private static readonly ConcurrentDictionary<string, int> SectorCache = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>Graceful stop: finishes the files currently in flight, then stops.</summary>
+    public void RequestStop()
+    {
+        _stopRequested = true;
+        try { _stopCts?.Cancel(); } catch (ObjectDisposedException) { }
+    }
 
     public long BytesDone => Volatile.Read(ref _bytesDone);
     public long BytesDiscovered => Volatile.Read(ref _bytesDiscovered);
@@ -82,16 +96,20 @@ public sealed class CopyEngine
     public async Task<CopyResult> RunAsync(IReadOnlyList<string> sources, string destDir, EngineOptions opt, CancellationToken ct)
     {
         var sw = Stopwatch.StartNew();
-        bool canceled = false;
+        bool canceled = false, stopped = false;
         destDir = Path.GetFullPath(destDir);
         Directory.CreateDirectory(destDir);
+
+        using var stopCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _stopCts = stopCts;
+        var stopToken = stopCts.Token;
 
         var jobs = Channel.CreateBounded<(string Src, string Dst)>(
             new BoundedChannelOptions(2048) { SingleWriter = true, SingleReader = false, FullMode = BoundedChannelFullMode.Wait });
 
         var workers = new Task[Math.Max(1, opt.Workers)];
         for (int i = 0; i < workers.Length; i++)
-            workers[i] = Task.Run(() => WorkerLoopAsync(jobs.Reader, opt, ct), CancellationToken.None);
+            workers[i] = Task.Run(() => WorkerLoopAsync(jobs.Reader, opt, ct, stopToken), CancellationToken.None);
 
         var dirsToCleanup = new ConcurrentBag<string>();
 
@@ -100,6 +118,7 @@ public sealed class CopyEngine
             foreach (var raw in sources)
             {
                 ct.ThrowIfCancellationRequested();
+                if (_stopRequested) break;
                 var src = Path.GetFullPath(Path.TrimEndingDirectorySeparator(raw));
 
                 if (destDir.StartsWith(src + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) ||
@@ -156,11 +175,12 @@ public sealed class CopyEngine
                 {
                     var fi = new FileInfo(Long(src));
                     Interlocked.Add(ref _bytesDiscovered, fi.Length);
-                    await jobs.Writer.WriteAsync((src, baseDest), ct).ConfigureAwait(false);
+                    await jobs.Writer.WriteAsync((src, baseDest), stopToken).ConfigureAwait(false);
                     continue;
                 }
 
                 Directory.CreateDirectory(Long(baseDest));
+                _createdDirs.Add(baseDest);
                 Interlocked.Increment(ref _dirsDone);
                 try
                 {
@@ -175,6 +195,7 @@ public sealed class CopyEngine
                     foreach (var entry in new DirectoryInfo(rootFull).EnumerateFileSystemInfos("*", eo))
                     {
                         ct.ThrowIfCancellationRequested();
+                        if (_stopRequested) break;
                         // entry.FullName is prefixed with \\?\ (rootFull); strip it to build a relative path.
                         var rel = entry.FullName.Length > rootFull.Length
                             ? entry.FullName[rootFull.Length..].TrimStart(Path.DirectorySeparatorChar)
@@ -183,12 +204,13 @@ public sealed class CopyEngine
                         if (entry is DirectoryInfo)
                         {
                             Directory.CreateDirectory(Long(dst));
+                            _createdDirs.Add(dst);
                             Interlocked.Increment(ref _dirsDone);
                         }
                         else if (entry is FileInfo f)
                         {
                             Interlocked.Add(ref _bytesDiscovered, f.Length);
-                            await jobs.Writer.WriteAsync((f.FullName, dst), ct).ConfigureAwait(false);
+                            await jobs.Writer.WriteAsync((f.FullName, dst), stopToken).ConfigureAwait(false);
                         }
                     }
                 }
@@ -204,10 +226,11 @@ public sealed class CopyEngine
         }
         catch (OperationCanceledException)
         {
-            canceled = true;
             jobs.Writer.TryComplete();
+            if (ct.IsCancellationRequested) canceled = true; else stopped = true;
             try { await Task.WhenAll(workers).ConfigureAwait(false); } catch { /* workers canceling */ }
         }
+        _stopCts = null;
 
         if (opt.Move && !canceled)
             foreach (var root in dirsToCleanup)
@@ -223,13 +246,17 @@ public sealed class CopyEngine
             Renamed = Renamed,
             Elapsed = sw.Elapsed,
             Canceled = canceled,
+            Stopped = stopped,
+            CreatedFiles = _createdFiles.ToList(),
+            CreatedDirs = _createdDirs.ToList(),
         };
     }
 
-    private async Task WorkerLoopAsync(ChannelReader<(string Src, string Dst)> reader, EngineOptions opt, CancellationToken ct)
+    private async Task WorkerLoopAsync(ChannelReader<(string Src, string Dst)> reader, EngineOptions opt, CancellationToken ct, CancellationToken stopToken)
     {
-        await foreach (var (src, dst) in reader.ReadAllAsync(ct).ConfigureAwait(false))
+        await foreach (var (src, dst) in reader.ReadAllAsync(stopToken).ConfigureAwait(false))
         {
+            if (_stopRequested) break;
             ct.ThrowIfCancellationRequested();
             var active = new ActiveFile { Path = src };
             _active[src] = active;
@@ -240,7 +267,9 @@ public sealed class CopyEngine
                     throw new IOException("Destino igual à origem: " + src);
                 var fi = new FileInfo(Long(src));
                 active.Size = fi.Length;
-                Directory.CreateDirectory(Path.GetDirectoryName(Long(dst))!);
+                var dstDir = Path.GetDirectoryName(Long(dst))!;
+                Directory.CreateDirectory(dstDir);
+                _createdDirs.Add(dstDir);
 
                 if (File.Exists(Long(dst)) && !opt.Overwrite)
                 {
@@ -254,6 +283,8 @@ public sealed class CopyEngine
                 string? hash = null;
                 if (opt.Verify)
                     hash = VerifyFile(src, dst, ct);
+
+                _createdFiles.Add(dst);
 
                 if (opt.Move)
                 {
@@ -499,6 +530,14 @@ public sealed class CopyEngine
     private static void TryDelete(string path)
     {
         try { if (File.Exists(Long(path))) File.Delete(Long(path)); } catch { }
+    }
+
+    /// <summary>Deletes the files/dirs created by a run (used after a hard cancel, with user confirmation).</summary>
+    public static void DeleteCreated(IReadOnlyCollection<string> files, IReadOnlyCollection<string> dirs)
+    {
+        foreach (var f in files) TryDelete(f);
+        foreach (var d in dirs.OrderByDescending(x => x.Length))
+            try { if (Directory.Exists(Long(d))) Directory.Delete(Long(d), false); } catch { }
     }
 
     private static void TryDeleteEmptyTree(string root)
