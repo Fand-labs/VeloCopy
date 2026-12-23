@@ -24,6 +24,8 @@ threads separadas e pool de workers para muitos arquivos ao mesmo tempo.
 
 ## Baixar e usar
 
+Downloads prontos: **[Releases](https://github.com/Fand-labs/VeloCopy/releases)**
+
 **Portátil** (não instala nada):
 
 1. Baixe `VeloCopy-0.2.0-portable.zip` na seção *Releases*
@@ -84,3 +86,11 @@ powershell -ExecutionPolicy Bypass -File ..\build-release.ps1 # gera os pacotes 
 ---
 
 Desenvolvido em parceria com **SubQ Savant** (agente de IA da [Subquadratic](https://subq.ai)).
+
+## Licença
+
+[MIT](LICENSE) © Fand-labs
+
+## Contribuindo
+
+Ideias, bugs e PRs são bem-vindos: veja [CONTRIBUTING.md](CONTRIBUTING.md).
