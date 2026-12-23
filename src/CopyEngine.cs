@@ -65,6 +65,7 @@ public sealed class CopyEngine
     private CancellationTokenSource? _stopCts;
     private readonly ConcurrentBag<string> _createdFiles = new();
     private readonly ConcurrentBag<string> _createdDirs = new();
+    private readonly ConcurrentDictionary<string, byte> _skipPaths = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentDictionary<string, ActiveFile> _active = new(StringComparer.OrdinalIgnoreCase);
     private readonly ConcurrentQueue<FileDoneEvent> _events = new();
     private static readonly ConcurrentDictionary<string, int> SectorCache = new(StringComparer.OrdinalIgnoreCase);
@@ -74,6 +75,19 @@ public sealed class CopyEngine
     {
         _stopRequested = true;
         try { _stopCts?.Cancel(); } catch (ObjectDisposedException) { }
+    }
+
+    /// <summary>Skips one in-flight file (partial destination is discarded, source kept).</summary>
+    public void RequestSkip(string filePath)
+    {
+        if (!string.IsNullOrEmpty(filePath)) _skipPaths[filePath] = 0;
+    }
+
+    private sealed class SkipFileException : Exception { }
+
+    private void CheckSkip(string src)
+    {
+        if (_skipPaths.ContainsKey(src)) throw new SkipFileException();
     }
 
     public long BytesDone => Volatile.Read(ref _bytesDone);
@@ -285,6 +299,7 @@ public sealed class CopyEngine
                     hash = VerifyFile(src, dst, ct);
 
                 _createdFiles.Add(dst);
+                _skipPaths.TryRemove(src, out _);
 
                 if (opt.Move)
                 {
@@ -302,6 +317,13 @@ public sealed class CopyEngine
             {
                 TryDelete(dst);
                 throw;
+            }
+            catch (SkipFileException)
+            {
+                TryDelete(dst);
+                _skipPaths.TryRemove(src, out _);
+                Interlocked.Increment(ref _skipped);
+                _events.Enqueue(new FileDoneEvent { Path = src, IsSkipped = true, Size = active.Size, Elapsed = fileSw.Elapsed });
             }
             catch (Exception ex)
             {
@@ -349,6 +371,7 @@ public sealed class CopyEngine
             while ((n = s.Read(buf, 0, BufSize)) > 0)
             {
                 ct.ThrowIfCancellationRequested();
+                CheckSkip(src);
                 d.Write(buf, 0, n);
                 AddProgress(active, n);
             }
@@ -403,6 +426,7 @@ public sealed class CopyEngine
                     while (remaining > 0)
                     {
                         token.ThrowIfCancellationRequested();
+                        CheckSkip(src);
                         var b = free.Take(token);
                         int want = (int)Math.Min(chunk, remaining);
                         if (!NativeIo.ReadFile(srcH, b.Ptr, want, out int got, IntPtr.Zero))
@@ -423,6 +447,7 @@ public sealed class CopyEngine
                     foreach (var (buf, len) in full.GetConsumingEnumerable(token))
                     {
                         token.ThrowIfCancellationRequested();
+                        CheckSkip(src);
                         if (!NativeIo.WriteFile(dstH, buf.Ptr, len, out int wrote, IntPtr.Zero) || wrote != len)
                             throw new Win32Exception(Marshal.GetLastWin32Error(), "WriteFile: " + dst);
                         AddProgress(active, wrote);
@@ -434,6 +459,10 @@ public sealed class CopyEngine
 
             try { Task.WaitAll(reader, writer); }
             catch (AggregateException) { /* surfaced below */ }
+
+            // Libera os buffers nativos antes de qualquer exceção (o pipeline já terminou).
+            foreach (var b in buffers) b.Dispose();
+            buffers.Clear();
 
             if (ct.IsCancellationRequested) throw new OperationCanceledException(ct);
             if (readerEx is OperationCanceledException && writerEx is not null) readerEx = null;
@@ -459,6 +488,7 @@ public sealed class CopyEngine
             int read = 0;
             while (read < tailLen)
             {
+                CheckSkip(src);
                 int n = s.Read(buf, read, tailLen - read);
                 if (n <= 0) throw new IOException("Fim inesperado (tail): " + src);
                 read += n;

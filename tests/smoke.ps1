@@ -62,6 +62,19 @@ if ($code -ne 0) { throw "Parada suave falhou (exit $code)" }
 if (-not (Test-Path $src)) { throw "Parada suave: origem sumiu!" }
 Write-Host "OK: parada suave (origem intacta, destino parcial)" -ForegroundColor Green
 
+# 2c) pular arquivo em andamento (arquivo grande para a janela de tempo ser confiavel)
+$skipSrc = "$t\skip_src"
+New-Item -ItemType Directory $skipSrc -Force | Out-Null
+$fs = [IO.File]::Create("$skipSrc\huge.bin"); $fs.SetLength(800MB); $fs.Close()
+Set-Content "$skipSrc\pequeno.txt" 'oi' -NoNewline
+$dstSkip = "$t\dst_skip"
+$code = Run-Cli @('--cli', '--skip-after-ms=200', "--to=$dstSkip", $skipSrc)
+if ($code -ne 0) { throw "Skip falhou (exit $code)" }
+$outTxt = Get-Content (Join-Path $t 'out.txt') -Raw
+if ($outTxt -notmatch '\(pulado\)') { throw "Skip: nenhum arquivo pulado" }
+if (Test-Path "$dstSkip\skip_src\huge.bin") { throw "Skip: parcial ficou no destino" }
+Write-Host "OK: pular arquivo" -ForegroundColor Green
+
 # 3) mover no mesmo volume
 $src2 = "$t\src2"; $dst2 = "$t\dst2"
 New-Tree $src2

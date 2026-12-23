@@ -4,16 +4,17 @@ namespace VeloCopy;
 
 internal static class Theme
 {
-    public static readonly Color Bg = Color.FromArgb(18, 19, 22);
-    public static readonly Color Surface = Color.FromArgb(26, 28, 33);
-    public static readonly Color Surface2 = Color.FromArgb(34, 37, 44);
-    public static readonly Color Border = Color.FromArgb(49, 53, 63);
-    public static readonly Color Text = Color.FromArgb(232, 234, 237);
-    public static readonly Color Muted = Color.FromArgb(150, 156, 166);
-    public static readonly Color Accent = Color.FromArgb(76, 141, 255);
-    public static readonly Color AccentHover = Color.FromArgb(96, 157, 255);
-    public static readonly Color Green = Color.FromArgb(52, 211, 153);
-    public static readonly Color Red = Color.FromArgb(248, 113, 113);
+    public static readonly Color Bg = Color.FromArgb(16, 16, 18);            // grafite quase preto
+    public static readonly Color Surface = Color.FromArgb(23, 24, 27);       // grafite
+    public static readonly Color Surface2 = Color.FromArgb(35, 37, 42);      // grafite claro
+    public static readonly Color Border = Color.FromArgb(54, 57, 65);
+    public static readonly Color Text = Color.FromArgb(232, 233, 236);
+    public static readonly Color Muted = Color.FromArgb(152, 156, 165);
+    public static readonly Color Accent = Color.FromArgb(229, 72, 77);       // vermelho
+    public static readonly Color AccentHover = Color.FromArgb(242, 90, 95);
+    public static readonly Color AccentSoft = Color.FromArgb(255, 138, 92);  // coral (gradiente)
+    public static readonly Color Green = Color.FromArgb(61, 214, 140);
+    public static readonly Color Red = Color.FromArgb(255, 99, 105);
 
     public static readonly Font Ui = new("Segoe UI", 9f);
     public static readonly Font UiBold = new("Segoe UI", 9f, FontStyle.Bold);
@@ -135,7 +136,7 @@ internal sealed class FlatProgressBar : Control
         if (w <= 0) return;
         var fill = new Rectangle(0, 0, w, full.Height);
         using (var fg = new LinearGradientBrush(new Rectangle(0, 0, Math.Max(w, 1) + Height, full.Height),
-                   Theme.Accent, Theme.Green, LinearGradientMode.Horizontal))
+                   Theme.Accent, Theme.AccentSoft, LinearGradientMode.Horizontal))
         using (var p = Rounded(full, Height / 2))
         {
             var old = g.Clip;

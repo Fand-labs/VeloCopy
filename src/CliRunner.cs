@@ -10,7 +10,7 @@ internal static class CliRunner
         var sources = new List<string>();
         bool move = false, verify = false, overwrite = true;
         string? dest = null, logPath = null;
-        int stopAfterMs = 0;
+        int stopAfterMs = 0, skipAfterMs = 0;
 
         foreach (var a in args)
         {
@@ -24,6 +24,7 @@ internal static class CliRunner
                     if (a.StartsWith("--to=")) dest = a["--to=".Length..];
                     else if (a.StartsWith("--log=")) logPath = a["--log=".Length..];
                     else if (a.StartsWith("--stop-after-ms=")) int.TryParse(a["--stop-after-ms=".Length..], out stopAfterMs);
+                    else if (a.StartsWith("--skip-after-ms=")) int.TryParse(a["--skip-after-ms=".Length..], out skipAfterMs);
                     else if (!a.StartsWith("--")) sources.Add(a);
                     break;
             }
@@ -53,6 +54,23 @@ internal static class CliRunner
 
         if (stopAfterMs > 0)
             _ = Task.Delay(stopAfterMs).ContinueWith(_ => engine.RequestStop());
+
+        if (skipAfterMs > 0)
+            _ = Task.Run(async () =>
+            {
+                await Task.Delay(skipAfterMs);
+                var t0 = Environment.TickCount64;
+                while (Environment.TickCount64 - t0 < 8000)
+                {
+                    var act = engine.ActiveSnapshot();
+                    if (act.Length > 0)
+                    {
+                        engine.RequestSkip(act[0].Path);
+                        return;
+                    }
+                    await Task.Delay(10);
+                }
+            });
 
         while (!run.IsCompleted)
         {

@@ -24,11 +24,11 @@ foreach ($s in $sizes) {
     $path.AddArc($w - $d, $h - $d, $d, $d, 0, 90)
     $path.AddArc(0, $h - $d, $d, $d, 90, 90)
     $path.CloseFigure()
-    $bg = New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(255, 26, 28, 33))
+    $bg = New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(255, 26, 27, 31))
     $g.FillPath($bg, $path)
 
-    # "V" azul
-    $pen = New-Object Drawing.Pen([Drawing.Color]::FromArgb(255, 76, 141, 255), [Math]::Max(1.5, $s * 0.13))
+    # "V" vermelho
+    $pen = New-Object Drawing.Pen([Drawing.Color]::FromArgb(255, 229, 72, 77), [Math]::Max(1.5, $s * 0.13))
     $pen.StartCap = [Drawing.Drawing2D.LineCap]::Round
     $pen.EndCap = [Drawing.Drawing2D.LineCap]::Round
     $pen.LineJoin = [Drawing.Drawing2D.LineJoin]::Round

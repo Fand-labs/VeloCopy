@@ -14,6 +14,8 @@ public sealed class MainForm : Form
     private readonly Button _btnCopy;
     private readonly Button _btnMove;
     private readonly Button _btnCancel;
+    private readonly Button _btnSkip;
+    private readonly Button _btnQueue;
     private readonly Button _btnMenu;
     private readonly CheckBox _chkVerify;
     private readonly CheckBox _chkOverwrite;
@@ -36,6 +38,7 @@ public sealed class MainForm : Form
     private bool _autoScroll = true;
     private readonly Dictionary<string, ListViewItem> _activeRows = new(StringComparer.OrdinalIgnoreCase);
     private double _etaEma = -1;
+    private int _stopMode; // 0 = nada, 1 = parada suave pedida, 2 = cancelamento imediato
 
     private sealed class Job
     {
@@ -47,7 +50,6 @@ public sealed class MainForm : Form
 
     private readonly List<Job> _queue = new();
     private Job? _current;
-    private readonly Button _btnQueue;
     private readonly ListBox _queueList;
     private readonly Panel _queuePanel;
     private readonly RowStyle _queueRow;
@@ -134,8 +136,12 @@ public sealed class MainForm : Form
         _btnCancel.SetBounds(228, 0, 92, 32);
         _btnCancel.Visible = false;
         _btnCancel.Click += (_, _) => CancelRun();
+        _btnSkip = Theme.Button("Pular", false);
+        _btnSkip.SetBounds(326, 0, 84, 32);
+        _btnSkip.Visible = false;
+        _btnSkip.Click += (_, _) => SkipCurrent();
         _btnQueue = Theme.Button("Fila", false);
-        _btnQueue.SetBounds(326, 0, 84, 32);
+        _btnQueue.SetBounds(416, 0, 84, 32);
         _btnQueue.Click += (_, _) => ShowQueueMenu();
 
         _chkOverwrite = Theme.Check("Sobrescrever");
@@ -163,6 +169,7 @@ public sealed class MainForm : Form
         buttons.Controls.Add(_btnCopy);
         buttons.Controls.Add(_btnMove);
         buttons.Controls.Add(_btnCancel);
+        buttons.Controls.Add(_btnSkip);
         buttons.Controls.Add(_btnQueue);
         buttons.Layout += (_, _) => rightFlow.Location = new Point(buttons.Width - rightFlow.Width, 6);
 
@@ -599,6 +606,18 @@ public sealed class MainForm : Form
     private void CancelRun()
     {
         if (_cts is null || _run is null) return;
+
+        // Já pedimos parada suave: segundo clique escala para parar agora.
+        if (_stopMode == 1)
+        {
+            _cts.Cancel();
+            _stopMode = 2;
+            _btnCancel.Enabled = false;
+            _btnCancel.Text = "Cancelando…";
+            return;
+        }
+        if (_stopMode == 2) return;
+
         var r = MessageBox.Show(this,
             "Como parar?\n\n" +
             "SIM → terminar o arquivo atual e parar (recomendado)\n" +
@@ -606,17 +625,29 @@ public sealed class MainForm : Form
             "CANCELAR → continuar copiando",
             "Cancelar transferência", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
         if (r == DialogResult.Cancel) return;
-        _btnCancel.Enabled = false;
+
         if (r == DialogResult.Yes)
         {
             _engine?.RequestStop();
-            _btnCancel.Text = "Parando após o atual…";
+            _stopMode = 1;
+            _btnCancel.Text = "Parar agora"; // continua clicável para escalar
         }
         else
         {
             _cts.Cancel();
+            _stopMode = 2;
+            _btnCancel.Enabled = false;
             _btnCancel.Text = "Cancelando…";
         }
+    }
+
+    private void SkipCurrent()
+    {
+        var engine = _engine;
+        if (engine is null) return;
+        string? target = _list.SelectedItems.Count > 0 ? _list.SelectedItems[0].Tag as string : null;
+        target ??= engine.ActiveSnapshot().FirstOrDefault()?.Path;
+        if (target is not null) engine.RequestSkip(target);
     }
 
     private void OnRunFinished(Task<CopyResult> t)
@@ -698,6 +729,8 @@ public sealed class MainForm : Form
         _btnCancel.Visible = running;
         _btnCancel.Enabled = running;
         _btnCancel.Text = "Cancelar";
+        _btnSkip.Visible = running;
+        _stopMode = 0;
     }
 
     private void OnTick()
@@ -754,7 +787,7 @@ public sealed class MainForm : Form
             seen.Add(a.Path);
             if (!_activeRows.TryGetValue(a.Path, out var it))
             {
-                it = new ListViewItem(Fmt.DisplayPath(a.Path)) { ForeColor = Theme.Accent };
+                it = new ListViewItem(Fmt.DisplayPath(a.Path)) { ForeColor = Theme.Accent, Tag = a.Path };
                 it.SubItems.Add(Fmt.Size(a.Size));
                 it.SubItems.Add(a.Size > 0 ? "0%" : "…");
                 it.SubItems.Add("copiando");
