@@ -1,0 +1,45 @@
+name: Bug
+description: Algo não funcionou como esperado
+labels: [bug]
+body:
+  - type: textarea
+    id: o-que-aconteceu
+    attributes:
+      label: O que aconteceu?
+      description: Descreva o comportamento observado e o que você esperava.
+    validations:
+      required: true
+  - type: textarea
+    id: passos
+    attributes:
+      label: Como reproduzir
+      placeholder: |
+        1. Abri o VeloCopy
+        2. Copiei a pasta X de D: para C:
+        3. ...
+    validations:
+      required: false
+  - type: input
+    id: versao
+    attributes:
+      label: Versão do VeloCopy
+      placeholder: v0.2.0
+    validations:
+      required: false
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+        - Outro
+    validations:
+      required: false
+  - type: textarea
+    id: contexto
+    attributes:
+      label: Contexto extra
+      description: Print, mensagem de erro, tipo de disco (SSD/HDD), tamanho da transferência…
+    validations:
+      required: false

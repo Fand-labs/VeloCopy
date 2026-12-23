@@ -1,5 +1,10 @@
 # VeloCopy
 
+[![Release](https://img.shields.io/github/v/release/Fand-labs/VeloCopy?color=e5484d)](https://github.com/Fand-labs/VeloCopy/releases)
+[![License](https://img.shields.io/github/license/Fand-labs/VeloCopy?color=e5484d)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-23252a)](#)
+[![.NET](https://img.shields.io/badge/.NET-10-23252a)](https://dotnet.microsoft.com)
+
 Utilitário de **copiar e mover** arquivos para Windows: rápido, direto e minimalista.
 
 - **Copiar e mover** como ações de primeira classe
@@ -23,6 +28,8 @@ O motor usa as mesmas ideias do FastCopy: `CreateFile` com `FILE_FLAG_NO_BUFFERI
 threads separadas e pool de workers para muitos arquivos ao mesmo tempo.
 
 ## Baixar e usar
+
+Site do projeto: https://fand-labs.github.io/VeloCopy/
 
 Downloads prontos: **[Releases](https://github.com/Fand-labs/VeloCopy/releases)**
 
