@@ -1,0 +1,21 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>VeloCopy</AssemblyName>
+    <RootNamespace>VeloCopy</RootNamespace>
+    <Version>0.2.0</Version>
+    <Product>VeloCopy</Product>
+    <Description>Cópia e movimentação rápida de arquivos para Windows</Description>
+    <ApplicationIcon>Assets\velocopy.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="System.IO.Hashing" Version="11.0.1" />
+  </ItemGroup>
+
+</Project>
