@@ -1,0 +1,4 @@
+# SHA-256 checksums for VeloCopy release assets
+# Verify with: Get-FileHash <file> -Algorithm SHA256   (PowerShell)
+e6ec7cff1d4ccc7d956c9866405d4a346263b7048f3877245f6a518f0cbcb89f  VeloCopy-0.2.0-portable.zip
+c05bef0483258c5b5d72c201d7134b316c0f62c6dee8b9197b380f8b930316a9  VeloCopy-0.2.0-installer.zip

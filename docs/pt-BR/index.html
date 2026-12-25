@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VeloCopy — cópia e transferência de arquivos rápida para Windows</title>
+  <meta name="description" content="VeloCopy é um utilitário gratuito e open source de cópia e transferência de arquivos para Windows: I/O direto sem cache do sistema, paralelismo SSD para HDD, fila de transferências, menu de contexto do Explorer, verificação opcional por xxHash64 e modo CLI. Portátil ou instalador, licença MIT.">
+  <link rel="canonical" href="https://fand-labs.github.io/VeloCopy/pt-BR/">
+  <link rel="alternate" hreflang="en" href="https://fand-labs.github.io/VeloCopy/">
+  <link rel="alternate" hreflang="pt-BR" href="https://fand-labs.github.io/VeloCopy/pt-BR/">
+  <link rel="alternate" hreflang="x-default" href="https://fand-labs.github.io/VeloCopy/">
+  <meta name="robots" content="index, follow, max-image-preview:large">
+  <meta name="theme-color" content="#101012">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Fand-labs">
+  <meta property="og:title" content="VeloCopy — cópia e transferência de arquivos rápida para Windows">
+  <meta property="og:description" content="I/O direto, SSD para HDD em paralelo, fila, menu de contexto do Explorer, verificação xxHash64 e CLI. Open source (MIT).">
+  <meta property="og:url" content="https://fand-labs.github.io/VeloCopy/pt-BR/">
+  <meta property="og:image" content="https://fand-labs.github.io/VeloCopy/assets/social-preview.png">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="640">
+  <meta property="og:image:alt" content="VeloCopy — utilitário de cópia e transferência de arquivos rápida para Windows">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="VeloCopy — cópia e transferência de arquivos rápida para Windows">
+  <meta name="twitter:description" content="I/O direto, SSD para HDD em paralelo, fila, menu de contexto do Explorer, verificação xxHash64 e CLI. Open source (MIT).">
+  <meta name="twitter:image" content="https://fand-labs.github.io/VeloCopy/assets/social-preview.png">
+  <link rel="icon" href="../assets/icon.png">
+  <style>
+    :root {
+      --bg: #101012; --surface: #17181b; --surface2: #23252a; --border: #363941;
+      --text: #e8e9ec; --muted: #a3a7b0; --accent: #e5484d; --accent-soft: #ff8a5c;
+      --accent-warm: #ffc24d;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    html, body { background: var(--bg); color: var(--text); }
+    body {
+      font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      background:
+        radial-gradient(900px 400px at 50% -120px, rgba(229, 72, 77, .18), transparent 70%),
+        var(--bg);
+    }
+    a { color: #ffb3a0; }
+    a:hover { color: #fff; }
+    a:focus-visible, .btn:focus-visible { outline: 2px solid var(--accent-warm); outline-offset: 3px; border-radius: 6px; }
+    .skip { position: absolute; left: -9999px; top: 8px; background: var(--surface2); color: var(--text); padding: 8px 14px; border-radius: 8px; z-index: 10; }
+    .skip:focus { left: 16px; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 0 24px; }
+    .topnav { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 18px 0 0; font-size: 14px; }
+    .topnav nav { display: flex; flex-wrap: wrap; gap: 16px; }
+    .topnav a { color: var(--muted); text-decoration: none; }
+    .topnav a:hover { color: var(--text); }
+    .hero { text-align: center; padding: 56px 0 32px; }
+    .logo { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
+    h1 { font-size: clamp(40px, 7vw, 64px); font-weight: 700; letter-spacing: -.02em; margin-top: 24px; }
+    .tagline { color: var(--muted); font-size: clamp(16px, 2.4vw, 20px); margin-top: 10px; }
+    .actions { display: flex; gap: 12px; justify-content: center; margin-top: 28px; flex-wrap: wrap; }
+    .btn {
+      display: inline-block; padding: 11px 22px; border-radius: 10px; text-decoration: none;
+      font-weight: 600; font-size: 15px; color: var(--text);
+      background: var(--surface2); border: 1px solid var(--border);
+      transition: transform .12s ease, background .12s ease;
+    }
+    .btn:hover { transform: translateY(-1px); background: #2b2d33; }
+    .btn.primary { background: var(--accent); border-color: transparent; color: #fff; }
+    .btn.primary:hover { background: #f25a5f; }
+    .meta { color: var(--muted); font-size: 13px; margin-top: 16px; }
+    .preview { margin: 10px 0 8px; }
+    .preview img {
+      display: block; width: 100%; height: auto; border-radius: 16px;
+      border: 1px solid var(--border); box-shadow: 0 18px 50px rgba(0,0,0,.35);
+    }
+    .intro { color: var(--muted); font-size: 16px; max-width: 76ch; margin: 22px 0 0; }
+    .intro strong { color: var(--text); }
+    .section-title { font-size: clamp(20px, 3vw, 26px); margin: 38px 0 14px; letter-spacing: -.01em; }
+    .features {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px; padding: 10px 0 8px;
+    }
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px;
+      padding: 20px; transition: border-color .12s ease, transform .12s ease;
+    }
+    .card:hover { border-color: #4a4d57; transform: translateY(-2px); }
+    .card h3 { font-size: 15px; margin-bottom: 6px; }
+    .card h3 .dot { color: var(--accent); }
+    .card p { color: var(--muted); font-size: 14px; }
+    .downloads { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+    .download {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 22px;
+      display: flex; flex-direction: column; gap: 10px;
+    }
+    .download h3 { font-size: 17px; }
+    .download p { color: var(--muted); font-size: 14px; }
+    .download .btn { align-self: flex-start; margin-top: auto; }
+    .tag { display: inline-block; font-size: 12px; color: var(--accent-soft); font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 10px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--text); font-weight: 600; }
+    td { color: var(--muted); }
+    code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; color: #f0d7cf; word-break: break-word; }
+    pre {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; overflow-x: auto; font-size: 12.5px; line-height: 1.55;
+      font-family: Consolas, "Cascadia Mono", monospace; color: #d9dbe0;
+    }
+    pre code { color: inherit; }
+    .note { color: var(--muted); font-size: 13px; margin-top: 12px; }
+    .faq { display: grid; gap: 10px; }
+    details { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 20px; }
+    summary { cursor: pointer; font-weight: 600; font-size: 15px; }
+    details p { color: var(--muted); font-size: 14px; margin-top: 8px; }
+    .related { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+    .related a {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 16px; text-decoration: none; font-size: 14px; color: var(--text);
+    }
+    .related a:hover { border-color: #4a4d57; }
+    .related span { color: var(--muted); display: block; font-size: 12.5px; margin-top: 2px; }
+    .cta {
+      margin: 36px 0 48px; padding: 28px; border-radius: 16px; text-align: center;
+      border: 1px solid var(--border);
+      background: linear-gradient(135deg, rgba(229,72,77,.10), rgba(255,138,92,.05) 60%, transparent);
+    }
+    .cta h2 { font-size: 22px; }
+    .cta p { color: var(--muted); margin: 8px 0 18px; }
+    footer { border-top: 1px solid var(--border); padding: 22px 0 40px; color: var(--muted); font-size: 13px; }
+    footer .wrap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    footer a { color: var(--muted); text-decoration: none; }
+    footer a:hover { color: var(--text); }
+    .bar { height: 4px; background: linear-gradient(90deg, var(--accent), var(--accent-soft)); }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .btn, .card { transition: none; }
+    }
+  </style>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://fand-labs.github.io/VeloCopy/#software",
+        "name": "VeloCopy",
+        "description": "Utilitário gratuito e open source de cópia e transferência de arquivos para Windows. I/O direto sem cache do sistema, pipeline de leitura e escrita em paralelo para SSD para HDD, fila de cópia e movimentação, menu de contexto do Explorer, verificação opcional de integridade por xxHash64 e modo de linha de comando.",
+        "url": "https://fand-labs.github.io/VeloCopy/pt-BR/",
+        "applicationCategory": "UtilitiesApplication",
+        "operatingSystem": "Windows 10, Windows 11",
+        "softwareVersion": "0.2.0",
+        "datePublished": "2026-12-23",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+        "downloadUrl": "https://github.com/Fand-labs/VeloCopy/releases/latest",
+        "codeRepository": "https://github.com/Fand-labs/VeloCopy",
+        "author": { "@type": "Organization", "name": "Fand-labs", "url": "https://fand-labs.github.io/" },
+        "inLanguage": "pt-BR"
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "O VeloCopy é gratuito?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sim. O VeloCopy é gratuito e open source sob licença MIT. Os pacotes portátil e instalador estão no GitHub Releases, e o código-fonte é público no GitHub." }
+          },
+          {
+            "@type": "Question",
+            "name": "Qual a diferença entre o VeloCopy e a cópia do Windows Explorer?",
+            "acceptedAnswer": { "@type": "Answer", "text": "O VeloCopy abre os arquivos com I/O direto (FILE_FLAG_NO_BUFFERING), então os dados não ficam no cache de RAM do sistema. Usa buffers grandes alinhados ao setor, um pipeline separado de leitura e escrita em threads paralelas e um pool de workers para muitos arquivos. Também começa a copiar na hora, sem pré-analisar a árvore, oferece fila de transferências e pode verificar as cópias com xxHash64." }
+          },
+          {
+            "@type": "Question",
+            "name": "O VeloCopy verifica os arquivos depois de copiar?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sim, quando ativado: com a opção --verify ou a caixa de verificação, o VeloCopy confere tamanho e xxHash64 da origem e do destino depois da cópia." }
+          },
+          {
+            "@type": "Question",
+            "name": "Posso usar o VeloCopy pela linha de comando?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Sim. Rode VeloCopy.exe --cli [--move] [--verify] [--no-overwrite] --to=DESTINO origem1 [origem2...]. Ele roda sem janela e imprime o resultado por arquivo." }
+          },
+          {
+            "@type": "Question",
+            "name": "O VeloCopy aparece no menu de botão direito do Windows 11?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Na versão 0.2 os itens usam verbos clássicos de registro, então no Windows 11 aparecem em Mostrar mais opções. O menu principal moderno está planejado para a versão 0.3 e exige um pacote MSIX esparso com servidor COM." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+</head>
+<body>
+  <a class="skip" href="#main">Ir para o conteúdo</a>
+  <div class="bar"></div>
+  <div class="wrap topnav">
+    <nav aria-label="Seções do site">
+      <a href="#features">Recursos</a>
+      <a href="#cli">CLI</a>
+      <a href="#download">Baixar</a>
+      <a href="#faq">Perguntas</a>
+    </nav>
+    <nav aria-label="Idioma">
+      <a href="/VeloCopy/" lang="en" hreflang="en">English</a> ·
+      <a href="/VeloCopy/pt-BR/" aria-current="page" lang="pt-BR">Português</a>
+    </nav>
+  </div>
+
+  <header class="hero wrap">
+    <img class="logo" src="../assets/icon.png" alt="Ícone do VeloCopy" width="96" height="96">
+    <h1>VeloCopy</h1>
+    <p class="tagline">Cópia e transferência de arquivos rápida no Windows — I/O direto, fila, integração com o Explorer e CLI.</p>
+    <div class="actions">
+      <a class="btn primary" href="#download">Baixar o VeloCopy 0.2</a>
+      <a class="btn" href="https://github.com/Fand-labs/VeloCopy">Código no GitHub</a>
+    </div>
+    <p class="meta">Windows 10/11 · x64 · portátil ou instalador · open source (MIT)</p>
+  </header>
+
+  <main id="main" class="wrap">
+    <section class="preview" aria-label="Imagem de prévia do VeloCopy">
+      <img src="../assets/social-preview.png" alt="VeloCopy — utilitário de cópia e transferência de arquivos rápida para Windows 10/11">
+    </section>
+
+    <p class="intro">O VeloCopy é um <strong>utilitário gratuito de cópia e transferência de arquivos para Windows</strong> para quem move arquivos grandes entre discos. Ele lê e grava com <strong>I/O direto</strong> (sem cache do sistema), paraleliza leitura e escrita em threads separadas, foca em <strong>transferências SSD para HDD</strong>, mostra uma <strong>fila de cópia</strong> ao vivo, adiciona ações de copiar e mover ao <strong>menu de contexto do Explorer</strong> e verifica a integridade com <strong>xxHash64</strong>.</p>
+
+    <section id="features" aria-labelledby="features-title">
+      <h2 class="section-title" id="features-title">O que o VeloCopy faz</h2>
+      <div class="features">
+        <div class="card"><h3><span class="dot">●</span> I/O direto</h3><p>Os arquivos são abertos com <code>FILE_FLAG_NO_BUFFERING</code> e buffers alinhados ao setor, então a cópia não enche a RAM de cache. Buffers grandes e o pipeline leitor→escritor mantêm os discos ocupados.</p></div>
+        <div class="card"><h3><span class="dot">●</span> SSD → HDD do jeito certo</h3><p>Verifica se origem e destino estão no mesmo disco e escolhe a estratégia de fluxo para cada caso. Mover no mesmo volume é um rename instantâneo.</p></div>
+        <div class="card"><h3><span class="dot">●</span> Sem pré-análise</h3><p>A cópia começa na hora. O progresso e o tempo restante se completam conforme o VeloCopy descobre os arquivos.</p></div>
+        <div class="card"><h3><span class="dot">●</span> Fila e controle</h3><p>Enfileire transferências enquanto outra roda. Pule arquivos, pare suave (terminando o arquivo atual) ou pare na hora, com opção de apagar o parcial.</p></div>
+        <div class="card"><h3><span class="dot">●</span> Integração com o Explorer</h3><p>Copie ou mova direto do menu de contexto do Explorer (estilo 7-Zip) e dos atalhos em “Enviar para”. No Windows 11 os itens ficam em “Mostrar mais opções”.</p></div>
+        <div class="card"><h3><span class="dot">●</span> Verificação xxHash64</h3><p>Confere origem e destino (tamanho + xxHash64) depois da cópia quando pedido, na interface ou com <code>--verify</code>.</p></div>
+      </div>
+    </section>
+
+    <section id="cli" aria-labelledby="cli-title">
+      <h2 class="section-title" id="cli-title">Linha de comando</h2>
+      <p class="intro" style="margin-top:0">Rode o VeloCopy sem janela, para scripts e tarefas agendadas:</p>
+      <pre><code>VeloCopy.exe --cli [--move] [--verify] [--no-overwrite] --to=DESTINO origem1 [origem2...]</code></pre>
+      <p class="note">Execução real do VeloCopy 0.2.0 portátil no Windows 11 x64 (<code>--cli --verify</code>, arquivo de teste de 4,8 MB, caminhos encurtados):</p>
+      <pre><code>  +  C:\demo\src\notes.txt  15 B  0,0 MB/s  xxh64:c1b39fe32e4ddd20
+  +  C:\demo\src\sample.bin  4,8 MB  57,0 MB/s  xxh64:38886c252c498dc0
+RESULTADO: 2 arquivos, 1 pastas, 4,8 MB, 0 renomeados, 0 pulados, 0 erros, 0,1s (50,1 MB/s)</code></pre>
+      <p class="note">A velocidade depende dos discos, do tamanho dos arquivos e da quantidade de dados por arquivo; esta execução curta só mostra que o motor e a verificação funcionam.</p>
+    </section>
+
+    <section id="download" aria-labelledby="download-title">
+      <h2 class="section-title" id="download-title">Baixar o VeloCopy 0.2.0</h2>
+      <div class="downloads">
+        <div class="download">
+          <span class="tag">Portátil</span>
+          <h3>VeloCopy 0.2.0 — portátil</h3>
+          <p>Um único <code>VeloCopy.exe</code> auto-contido. Extraia em qualquer pasta, inclusive num pendrive. Menu de contexto opcional: <strong>⋯ → Instalar menu de contexto do Explorer</strong>.</p>
+          <a class="btn primary" href="https://github.com/Fand-labs/VeloCopy/releases/download/v0.2.0/VeloCopy-0.2.0-portable.zip">Baixar zip portátil</a>
+        </div>
+        <div class="download">
+          <span class="tag">Instalador</span>
+          <h3>VeloCopy 0.2.0 — instalador</h3>
+          <p>Extraia e rode <code>Instalar.cmd</code>. Instala em <code>%LOCALAPPDATA%\Programs\VeloCopy</code> sem admin, cria atalho no Menu Iniciar, menu de contexto e entrada de desinstalação.</p>
+          <a class="btn" href="https://github.com/Fand-labs/VeloCopy/releases/download/v0.2.0/VeloCopy-0.2.0-installer.zip">Baixar zip instalador</a>
+        </div>
+      </div>
+
+      <h3 class="section-title" style="font-size:17px">Hashes SHA-256 (v0.2.0)</h3>
+      <table>
+        <thead><tr><th scope="col">Arquivo</th><th scope="col">SHA-256</th></tr></thead>
+        <tbody>
+          <tr><td>VeloCopy-0.2.0-portable.zip</td><td><code>e6ec7cff1d4ccc7d956c9866405d4a346263b7048f3877245f6a518f0cbcb89f</code></td></tr>
+          <tr><td>VeloCopy-0.2.0-installer.zip</td><td><code>c05bef0483258c5b5d72c201d7134b316c0f62c6dee8b9197b380f8b930316a9</code></td></tr>
+        </tbody>
+      </table>
+      <p class="note">Confira antes de executar: <code>Get-FileHash .\VeloCopy-0.2.0-portable.zip -Algorithm SHA256</code> no PowerShell. Os executáveis ainda não têm assinatura de código, então o SmartScreen do Windows pode mostrar um aviso. O VeloCopy pode sobrescrever arquivos e apagar a origem ao usar Mover: teste antes com uma pasta pequena.</p>
+    </section>
+
+    <section aria-labelledby="tech-title">
+      <h2 class="section-title" id="tech-title">Notas técnicas e limites atuais</h2>
+      <div class="features">
+        <div class="card"><h3>Motor</h3><p>C# / .NET 10 com WinForms e P/Invoke do Win32. <code>CreateFile</code> com <code>FILE_FLAG_NO_BUFFERING</code>, <code>ReadFile</code>/<code>WriteFile</code> com buffers alinhados ao setor, pipeline leitor→escritor em threads separadas e pool de workers para muitos arquivos — as mesmas ideias do FastCopy.</p></div>
+        <div class="card"><h3>Limites na v0.2</h3><p>Sem ACLs, streams alternativos ou pontos de reparse (junctions são pulados). Colisão de nomes: só sobrescrever ou pular (sem renomear). O menu principal do Windows 11 exige pacote MSIX + COM (previsto para a v0.3). Pasta de origem com o mesmo nome no destino é mesclada.</p></div>
+      </div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title">
+      <h2 class="section-title" id="faq-title">Perguntas frequentes</h2>
+      <div class="faq">
+        <details open>
+          <summary>O VeloCopy é gratuito?</summary>
+          <p>Sim. O VeloCopy é gratuito e open source sob licença MIT. Os pacotes portátil e instalador estão no GitHub Releases, e o código-fonte é público no GitHub.</p>
+        </details>
+        <details>
+          <summary>Qual a diferença entre o VeloCopy e a cópia do Windows Explorer?</summary>
+          <p>O VeloCopy abre os arquivos com I/O direto (<code>FILE_FLAG_NO_BUFFERING</code>), então os dados não ficam no cache de RAM do sistema. Usa buffers grandes alinhados ao setor, um pipeline separado de leitura e escrita em threads paralelas e um pool de workers para muitos arquivos. Também começa a copiar na hora, sem pré-analisar a árvore, oferece fila de transferências e pode verificar as cópias com xxHash64.</p>
+        </details>
+        <details>
+          <summary>O VeloCopy verifica os arquivos depois de copiar?</summary>
+          <p>Sim, quando ativado: com a opção <code>--verify</code> ou a caixa de verificação, o VeloCopy confere tamanho e xxHash64 da origem e do destino depois da cópia.</p>
+        </details>
+        <details>
+          <summary>Posso usar o VeloCopy pela linha de comando?</summary>
+          <p>Sim. Rode <code>VeloCopy.exe --cli [--move] [--verify] [--no-overwrite] --to=DESTINO origem1 [origem2...]</code>. Ele roda sem janela e imprime o resultado por arquivo.</p>
+        </details>
+        <details>
+          <summary>O VeloCopy aparece no menu de botão direito do Windows 11?</summary>
+          <p>Na versão 0.2 os itens usam verbos clássicos de registro, então no Windows 11 aparecem em “Mostrar mais opções”. O menu principal moderno está planejado para a versão 0.3 e exige um pacote MSIX esparso com servidor COM.</p>
+        </details>
+      </div>
+    </section>
+
+    <section aria-labelledby="related-title">
+      <h2 class="section-title" id="related-title">Relacionados</h2>
+      <div class="related">
+        <a href="https://github.com/Fand-labs/VeloCopy/blob/main/CHANGELOG.md">Changelog <span>Histórico de versões</span></a>
+        <a href="https://github.com/Fand-labs/VeloCopy/blob/main/CONTRIBUTING.md">Contribuir <span>Guia de build e testes</span></a>
+        <a href="https://github.com/Fand-labs/VeloCopy/blob/main/SECURITY.md">Segurança <span>Como reportar vulnerabilidades</span></a>
+        <a href="https://fand-labs.github.io/RedCore/pt-BR/">RedCore <span>Monitor de hardware AMD do mesmo laboratório</span></a>
+        <a href="https://fand-labs.github.io/pt-BR/">Fand-labs <span>Laboratório independente de software open source</span></a>
+      </div>
+    </section>
+
+    <section class="cta">
+      <h2>Mover no mesmo disco é instantâneo.</h2>
+      <p>Renomear é o bastante quando o volume não muda. Entre discos, o VeloCopy copia, verifica quando pedido e só então remove a origem.</p>
+      <a class="btn primary" href="https://github.com/Fand-labs/VeloCopy/releases/latest">Baixar o VeloCopy</a>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <span>MIT © Fand-labs · cópia e transferência de arquivos rápida para Windows</span>
+      <span><a href="https://github.com/Fand-labs/VeloCopy/releases">Releases</a> · <a href="https://github.com/Fand-labs/VeloCopy">GitHub</a> · <a href="../llms.txt">llms.txt</a> · <a href="https://fand-labs.github.io/pt-BR/">Fand-labs</a></span>
+    </div>
+  </footer>
+</body>
+</html>

@@ -1,107 +1,170 @@
 # VeloCopy
 
 [![Release](https://img.shields.io/github/v/release/Fand-labs/VeloCopy?color=e5484d)](https://github.com/Fand-labs/VeloCopy/releases)
-[![License](https://img.shields.io/github/license/Fand-labs/VeloCopy?color=e5484d)](LICENSE)
-[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-23252a)](#)
+[![License](https://img.shields.io/badge/license-MIT-e5484d)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%2010%2F11%20x64-23252a)](#requirements)
 [![.NET](https://img.shields.io/badge/.NET-10-23252a)](https://dotnet.microsoft.com)
 
+**English** · [Português (Brasil)](README.pt-BR.md)
+
 <p align="center">
-  <img src="docs/assets/social-preview.png" alt="VeloCopy" width="800">
+  <img src="docs/assets/social-preview.png" alt="VeloCopy — fast file copy and transfer utility for Windows" width="800">
 </p>
 
-Utilitário de **copiar e mover** arquivos para Windows: rápido, direto e minimalista.
+**VeloCopy is a free, open-source Windows file copy and transfer utility**: fast, direct and
+minimal. It copies and moves files with direct I/O (no system cache), pipelines reads and writes
+on separate threads, is tuned for SSD → HDD transfers, keeps a transfer queue, integrates with
+the Explorer context menu, and can verify every copy with xxHash64.
 
-- **Copiar e mover** como ações de primeira classe
-- **Menu de contexto do Explorer** (estilo 7-Zip) e atalhos em "Enviar para"
-- **GUI enxuta** que mostra o que está acontecendo em tempo real (arquivos concluídos, arquivo atual com %, velocidade)
-- **Fila de transferências** (pode enfileirar cópias/movimentos)
-- **Sem pré-análise**: começa a copiar imediatamente, o progresso cresce conforme descobre
-- **Tempo restante inferido aos poucos** (sem varrer tudo antes) e lista ao vivo: arquivos em andamento com % + concluídos
-- **Cancelar com opções**: terminar o arquivo atual e parar, parar agora, ou apagar o parcial
-- **Retomada**: rodar de novo com "Sobrescrever" desmarcado pula o que já foi copiado
-- **Otimizado para SSD → HDD**: I/O sem cache do sistema, leitura/escrita em paralelo, buffers grandes
-- **Mover no mesmo disco = rename instantâneo**
-- **Verificação opcional por xxHash64** depois da cópia
+Project site: **https://fand-labs.github.io/VeloCopy/**
 
-## Stack
+## Features
 
-C# / .NET 10 + WinForms (UI) com motor de I/O em Win32 via P/Invoke.
+- **Copy and move** as first-class actions; a move on the same volume is an instant rename.
+- **Direct I/O** (`FILE_FLAG_NO_BUFFERING`) with sector-aligned buffers, a reader → writer
+  pipeline on separate threads and a worker pool for many files — the same ideas as FastCopy.
+- **SSD → HDD transfers**: checks whether source and destination share a disk and picks the
+  flow strategy for each case.
+- **Explorer context menu** (7-Zip style) and "Send To" shortcuts.
+- **Compact GUI** that shows what is happening in real time (finished files, current file with
+  %, speed).
+- **Transfer queue**: enqueue copies and moves while another transfer runs.
+- **No pre-scan**: copying starts immediately; progress and remaining time grow as files are
+  discovered.
+- **Cancel with options**: finish the current file and stop, stop now, or delete the partial.
+- **Resume**: run again with "Overwrite" unchecked to skip files already copied.
+- **Optional xxHash64 verification** after the copy (size + hash of source and destination).
 
-O motor usa as mesmas ideias do FastCopy: `CreateFile` com `FILE_FLAG_NO_BUFFERING`,
-`ReadFile`/`WriteFile` com buffers alinhados ao setor, pipeline leitor→escritor em
-threads separadas e pool de workers para muitos arquivos ao mesmo tempo.
+## Requirements
 
-## Baixar e usar
+- Windows 10/11 x64.
+- No .NET installation needed for the release packages (self-contained single exe).
 
-Site do projeto: https://fand-labs.github.io/VeloCopy/
+## Download
 
-Downloads prontos: **[Releases](https://github.com/Fand-labs/VeloCopy/releases)**
+Packages on the [Releases](https://github.com/Fand-labs/VeloCopy/releases) page:
 
-**Portátil** (não instala nada):
+- **Portable**: extract `VeloCopy-0.2.0-portable.zip` and run `VeloCopy.exe` from any folder
+  (a USB drive works). For the context menu: **⋯ → Install Explorer context menu**.
+- **Installer**: extract `VeloCopy-0.2.0-installer.zip` and run `Instalar.cmd` (installs to
+  `%LOCALAPPDATA%\Programs\VeloCopy`, no admin; adds a Start Menu shortcut, context menu and
+  uninstall entry).
 
-1. Baixe `VeloCopy-0.2.0-portable.zip` na seção *Releases*
-2. Extraia o `VeloCopy.exe` em qualquer pasta (pendrive também funciona)
-3. Rode o exe. Quer o menu de contexto? **⋯ → Instalar menu de contexto do Explorer**
+On Windows 11 the context menu entries appear under **"Show more options"** (classic menu).
 
-**Instalador**:
+Direct links for the current version (0.2.0):
 
-1. Baixe `VeloCopy-0.2.0-installer.zip` e extraia
-2. Rode `Instalar.cmd` (instala em `%LOCALAPPDATA%\Programs\VeloCopy`, sem admin)
-3. Cria atalho no Menu Iniciar, menu de contexto e entrada de desinstalação
+| File | Download | SHA-256 |
+|---|---|---|
+| VeloCopy-0.2.0-portable.zip | [download](https://github.com/Fand-labs/VeloCopy/releases/download/v0.2.0/VeloCopy-0.2.0-portable.zip) | `e6ec7cff1d4ccc7d956c9866405d4a346263b7048f3877245f6a518f0cbcb89f` |
+| VeloCopy-0.2.0-installer.zip | [download](https://github.com/Fand-labs/VeloCopy/releases/download/v0.2.0/VeloCopy-0.2.0-installer.zip) | `c05bef0483258c5b5d72c201d7134b316c0f62c6dee8b9197b380f8b930316a9` |
 
-No Windows 11 os itens do menu de contexto aparecem em **"Mostrar mais opções"** (menu clássico).
+Verify before running:
 
-## Usar
+```powershell
+Get-FileHash .\VeloCopy-0.2.0-portable.zip -Algorithm SHA256
+```
 
-**GUI**: arraste arquivos/pastas (ou botões), escolha o destino e clique **Copiar** ou **Mover**.
-**Fila**: botão **Fila** → adicionar à fila (copiar/mover) enquanto outra transferência roda.
-Minimizar manda para a bandeja do sistema.
+The executables are **not code-signed** yet (checked with `Get-AuthenticodeSignature`, status
+`NotSigned`), so Windows SmartScreen may show a warning.
 
-**Linha de comando** (sem janela):
+## Usage
+
+**GUI**: drag files or folders (or use the buttons), choose the destination and click **Copy** or
+**Move**.
+**Queue**: the **Queue** button → add to queue (copy/move) while another transfer runs.
+Minimizing sends the window to the system tray.
+
+**Command line** (no window):
 
 ```
-VeloCopy.exe --cli [--move] [--verify] [--no-overwrite] --to=DESTINO origem1 [origem2...]
+VeloCopy.exe --cli [--move] [--verify] [--no-overwrite] --to=DEST origin1 [origin2...]
 ```
 
-## Desenvolver
+Sample run of the 0.2.0 portable package (`--cli --verify`, 4.8 MB test file, paths shortened):
+
+```
+  +  C:\demo\src\notes.txt  15 B  0,0 MB/s  xxh64:c1b39fe32e4ddd20
+  +  C:\demo\src\sample.bin  4,8 MB  57,0 MB/s  xxh64:38886c252c498dc0
+RESULTADO: 2 arquivos, 1 pastas, 4,8 MB, 0 renomeados, 0 pulados, 0 erros, 0,1s (50,1 MB/s)
+```
+
+The command line output text is in Portuguese in version 0.2. Speed depends on the drives, file
+sizes and data per file; this short run only shows the engine and verification work.
+
+## Limits in v0.2
+
+- No ACLs, alternate data streams or reparse points (junctions are skipped).
+- Name collision: overwrite or skip only (no rename).
+- Windows 11 context menu only in the classic menu (the top menu needs an MSIX package + COM
+  server, see `docs/win11-context-menu.md`).
+- A source folder with the same name at the destination is merged.
+
+## Roadmap
+
+- [ ] v0.3: Windows 11 top context menu (MSIX + COM)
+- [ ] Resume of an interrupted copy
+- [ ] More collision options (rename, ask)
+- [x] GitHub publication and releases
+
+## Build and test
 
 ```
 cd src
 dotnet build -c Release
-powershell -ExecutionPolicy Bypass -File ..\tests\smoke.ps1   # testes do motor
-powershell -ExecutionPolicy Bypass -File ..\build-release.ps1 # gera os pacotes em dist\
+powershell -ExecutionPolicy Bypass -File ..\tests\smoke.ps1   # engine tests
+powershell -ExecutionPolicy Bypass -File ..\build-release.ps1 # creates packages in dist\
 ```
 
-## Publicando no GitHub (Releases)
+Stack: C# / .NET 10 + WinForms (UI) with a Win32 P/Invoke I/O engine (`CreateFile`,
+`ReadFile`/`WriteFile`, aligned buffers, reader → writer pipeline, worker pool).
 
-1. Crie o repositório no GitHub (`git remote add origin https://github.com/USUARIO/VeloCopy.git`)
-2. `git push -u origin main`
-3. No site: **Releases → Draft a new release**, tag `v0.2.0`
-4. Anexe os arquivos de `dist\` (`VeloCopy-0.2.0-portable.zip` e `VeloCopy-0.2.0-installer.zip`)
-5. Descreva a versão e publique. Os binários grandes ficam nos *assets* da Release, não no repositório.
+## Project structure
 
-## Limitações da v0.2
+```
+src\
+  CopyEngine.cs        copy/move engine (direct I/O, pipeline, workers)
+  NativeIo.cs          kernel32 P/Invoke
+  MainForm.cs          WinForms interface
+  Theme.cs             colors and custom controls
+  CliRunner.cs         --cli mode (headless)
+  ShellIntegration.cs  context menu through the registry
+tests\smoke.ps1        engine smoke test
+tools\                 icon and social preview generators
+docs\                  project site and design notes
+installer\             installer scripts
+```
 
-- Sem ACL / streams alternativos / pontos de reparse (junctions são pulados)
-- Colisão de nomes: só sobrescrever ou pular (sem renomear)
-- Integração de menu no Win11 apenas no menu clássico (o menu principal exige pacote MSIX + COM, ver `docs/win11-context-menu.md`)
-- Pasta de origem com mesmo nome no destino é mesclada
+## FAQ
 
-## Roadmap
+**Is VeloCopy free?** Yes. MIT license, free to download and use, source code on GitHub.
 
-- [ ] v0.3: menu no topo do Windows 11 (MSIX + COM)
-- [ ] Retomada de cópia interrompida
-- [ ] Mais opções de colisão (renomear, perguntar)
-- [ ] Publicação no GitHub
+**How is it different from Explorer copy?** Direct I/O, sector-aligned buffers, parallel
+read/write pipeline, a worker pool, no pre-scan, a transfer queue and optional xxHash64
+verification.
 
----
+**Does it verify copies?** Yes, when enabled (`--verify` or the checkbox): size + xxHash64 of
+source and destination after the copy.
 
-Desenvolvido em parceria com **SubQ Savant** (agente de IA da [Subquadratic](https://subq.ai)).
+**Does it replace or delete files?** Move deletes the source only after the copy completes
+(and after verification when enabled). Test with a small folder first.
 
-## Licença
+## Contributing
+
+Ideas, bug reports and PRs are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md) and
+[SECURITY.md](SECURITY.md) for vulnerability reports. See [CHANGELOG.md](CHANGELOG.md) for the
+version history.
+
+## Credits
+
+Developed in partnership with **SubQ Savant** (AI agent from [Subquadratic](https://subq.ai)).
+
+## License
 
 [MIT](LICENSE) © Fand-labs
 
-## Contribuindo
+---
 
-Ideias, bugs e PRs são bem-vindos: veja [CONTRIBUTING.md](CONTRIBUTING.md).
+Part of **[Fand-labs](https://github.com/Fand-labs)** — an independent open-source software lab
+building practical desktop applications, Windows utilities, hardware monitoring tools and
+developer resources. Sister project: [RedCore](https://github.com/Fand-labs/RedCore).
