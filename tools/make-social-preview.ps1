@@ -1,10 +1,10 @@
-# Gera site\assets\social-preview.png (1280x640) - imagem de preview do projeto.
+# Gera assets\social-preview.png (1280x640) - imagem de preview do projeto.
 # Uso: powershell -ExecutionPolicy Bypass -File tools\make-social-preview.ps1
 Add-Type -AssemblyName System.Drawing
 $ErrorActionPreference = "Stop"
 
 $root = Split-Path -Parent $PSScriptRoot
-$out = Join-Path $root 'site\assets\social-preview.png'
+$out = Join-Path $root 'assets\social-preview.png'
 New-Item -ItemType Directory (Split-Path $out) -Force | Out-Null
 
 $w = 1280; $h = 640

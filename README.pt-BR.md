@@ -8,12 +8,12 @@
 [English](README.md) · **Português (Brasil)**
 
 <p align="center">
-  <img src="docs/assets/social-preview.png" alt="VeloCopy — cópia e transferência de arquivos rápida para Windows" width="800">
+  <img src="assets/social-preview.png" alt="VeloCopy — cópia e transferência de arquivos rápida para Windows" width="800">
 </p>
 
 Utilitário de **copiar e mover** arquivos para Windows: rápido, direto e minimalista.
 
-Site do projeto: **https://fand-labs.github.io/VeloCopy/pt-BR/**
+Página do projeto: **https://fand-labs.github.io/pt-BR/#velocopy**
 
 ## Recursos
 
@@ -97,7 +97,7 @@ esta execução curta só mostra que o motor e a verificação funcionam.
 - Sem ACL / streams alternativos / pontos de reparse (junctions são pulados).
 - Colisão de nomes: só sobrescrever ou pular (sem renomear).
 - Integração de menu no Win11 apenas no menu clássico (o menu principal exige pacote MSIX + COM,
-  ver `docs/win11-context-menu.md`).
+  ver `win11-context-menu.md`).
 - Pasta de origem com mesmo nome no destino é mesclada.
 
 ## Roadmap
@@ -131,7 +131,8 @@ src\
   ShellIntegration.cs  menu de contexto via registro
 tests\smoke.ps1        teste de fumaca do motor
 tools\                 geradores de icone e social preview
-docs\                  site do projeto e notas de design
+assets\                ícone e capa social
+win11-context-menu.md  nota de design do menu do Windows 11
 installer\             scripts do instalador
 ```
 
@@ -166,5 +167,7 @@ Desenvolvido em parceria com **SubQ Savant** (agente de IA da [Subquadratic](htt
 
 Parte da **[Fand-labs](https://github.com/Fand-labs)** — laboratório independente de software
 open source que cria aplicativos desktop, utilitários para Windows, ferramentas de
-monitoramento de hardware e recursos para desenvolvedores. Projeto irmão:
-[RedCore](https://github.com/Fand-labs/RedCore).
+monitoramento de hardware e recursos para desenvolvedores. Hub dos projetos:
+[fand-labs.github.io/pt-BR](https://fand-labs.github.io/pt-BR/). Outros projetos:
+[RedCore](https://github.com/Fand-labs/RedCore), [PowerControl](https://github.com/Fand-labs/PowerControl)
+e [Net Speed Monitor](https://github.com/Fand-labs/NetSpeedMonitor).

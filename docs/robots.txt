@@ -1,6 +1,0 @@
-# robots.txt for https://fand-labs.github.io/VeloCopy/
-# Public documentation and download pages. Crawlers are welcome.
-User-agent: *
-Allow: /
-
-Sitemap: https://fand-labs.github.io/VeloCopy/sitemap.xml

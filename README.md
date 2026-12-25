@@ -8,7 +8,7 @@
 **English** · [Português (Brasil)](README.pt-BR.md)
 
 <p align="center">
-  <img src="docs/assets/social-preview.png" alt="VeloCopy — fast file copy and transfer utility for Windows" width="800">
+  <img src="assets/social-preview.png" alt="VeloCopy — fast file copy and transfer utility for Windows" width="800">
 </p>
 
 **VeloCopy is a free, open-source Windows file copy and transfer utility**: fast, direct and
@@ -16,7 +16,7 @@ minimal. It copies and moves files with direct I/O (no system cache), pipelines 
 on separate threads, is tuned for SSD → HDD transfers, keeps a transfer queue, integrates with
 the Explorer context menu, and can verify every copy with xxHash64.
 
-Project site: **https://fand-labs.github.io/VeloCopy/**
+Project page: **https://fand-labs.github.io/#velocopy**
 
 ## Features
 
@@ -97,7 +97,7 @@ sizes and data per file; this short run only shows the engine and verification w
 - No ACLs, alternate data streams or reparse points (junctions are skipped).
 - Name collision: overwrite or skip only (no rename).
 - Windows 11 context menu only in the classic menu (the top menu needs an MSIX package + COM
-  server, see `docs/win11-context-menu.md`).
+  server, see `win11-context-menu.md`).
 - A source folder with the same name at the destination is merged.
 
 ## Roadmap
@@ -131,7 +131,8 @@ src\
   ShellIntegration.cs  context menu through the registry
 tests\smoke.ps1        engine smoke test
 tools\                 icon and social preview generators
-docs\                  project site and design notes
+assets\                icon and social preview
+win11-context-menu.md  design note for the Windows 11 menu
 installer\             installer scripts
 ```
 
@@ -167,4 +168,6 @@ Developed in partnership with **SubQ Savant** (AI agent from [Subquadratic](http
 
 Part of **[Fand-labs](https://github.com/Fand-labs)** — an independent open-source software lab
 building practical desktop applications, Windows utilities, hardware monitoring tools and
-developer resources. Sister project: [RedCore](https://github.com/Fand-labs/RedCore).
+developer resources. Project hub: [fand-labs.github.io](https://fand-labs.github.io/). More
+projects: [RedCore](https://github.com/Fand-labs/RedCore), [PowerControl](https://github.com/Fand-labs/PowerControl)
+and [Net Speed Monitor](https://github.com/Fand-labs/NetSpeedMonitor).
